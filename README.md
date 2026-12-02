@@ -13,7 +13,7 @@
 Claude Code shows little of what costs you: how full the context is, whether the prompt cache is still warm, and how much of your usage limits is left. These mods put those figures in a band right above the prompt, at no token cost.
 
 - **Hit the 5-hour limit mid-task?** [usage-limits](#usage-limits) shows the 5-hour and weekly windows and when each resets, shared across all open sessions.
-- **Auto-compaction at the worst moment?** [context-meter](#context-meter) shows the fill against the threshold and compacts at the point you pick.
+- **Auto-compaction at the worst moment?** [context-meter](#context-meter) shows how close the context is to Claude Code's auto-compaction and sets where it starts from a dropdown.
 - **Back from a break to a cold cache?** Writing 200k tokens of context again costs about $1.00 on Claude Opus 5.5. [cache-meter](#cache-meter) shows when the cache goes cold and can keep it warm at about $0.04 a refresh.
 - **Can't remember the name of that agent or skill?** [command-center](#command-center) lists your agents, skills and commands in dropdowns above the prompt, filtered by where they come from, and inserts or runs the pick.
 - **A thought comes up while Claude is busy?** [task-board](#task-board) turns it into a task from a row above the prompt, without interrupting the turn, and keeps a board per project. Name a task's key in a prompt and Claude gets the whole task.
@@ -138,13 +138,13 @@ The previews in the [Mods](#mods) table show the terminal, those in the sections
 
 ## context-usage&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcontext-usage%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="context-usage version"></a>
 
-<p align="center"><img src=".docs/context-usage.svg" alt="The context-usage rows: context fill with the Auto threshold, Compact and Clear, and the 5-hour and weekly limits" width="640"></p>
+<p align="center"><img src=".docs/context-usage.svg" alt="The context-usage rows: context fill against the auto-compact window, the Auto dropdown, Compact and Clear, and the 5-hour and weekly limits" width="640"></p>
 
-context-meter and usage-limits in one mod: the context row and the usage row beneath it. Both work as described under [context-meter](#context-meter) and [usage-limits](#usage-limits). To switch from the two separate mods, install context-usage, uninstall context-meter and usage-limits, and pick the threshold again.
+context-meter and usage-limits in one mod: the context row and the usage row beneath it. Both work as described under [context-meter](#context-meter) and [usage-limits](#usage-limits). To switch from the two separate mods, install context-usage and uninstall context-meter and usage-limits.
 
 ### Usage
 
-The rows sit in the band above the prompt and cost no tokens: they only read figures Claude Code already has. In the terminal, `ctrl+x tab` moves into the band: Tab walks the controls, Enter presses a button, the arrow keys pick a threshold. `ctrl+x ctrl+a` or the band's `[-]` mark collapses it.
+The rows sit in the band above the prompt and cost no tokens: they only read figures Claude Code already has. In the terminal, `ctrl+x tab` moves into the band: Tab walks the controls, Enter presses a button, the arrow keys pick a window size. `ctrl+x ctrl+a` or the band's `[-]` mark collapses it.
 
 ### Options
 
@@ -162,18 +162,18 @@ That is PowerShell; in cmd, use `echo {"display":"text"} | …`. Options you lea
 
 ## context-meter&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcontext-meter%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="context-meter version"></a>
 
-<p align="center"><img src=".docs/context-meter.svg" alt="The context-meter row: context fill with the Auto threshold, Compact and Clear" width="640"></p>
+<p align="center"><img src=".docs/context-meter.svg" alt="The context-meter row: context fill against the auto-compact window, the Auto dropdown, Compact and Clear" width="640"></p>
 
 | Element | What it shows |
 | --- | --- |
-| **Context** | Fill of the context window, with tokens used and window size. Yellow within 15 points of the threshold, red at it; with Auto off, the same against 100 %. |
-| **Auto** | The fill at which the mod compacts on its own: Off, 97, 90, 70, 60 or 50 %. Off leaves it to you and to Claude Code's built-in auto-compaction. Kept across sessions. |
+| **Context** | Fill of Claude Code's auto-compact window, with tokens used and the window's size, as `/context` measures it. Yellow within 15 points of where auto-compaction starts, red at it. |
+| **Auto** | Claude Code's auto-compact window: **Default**, the size Claude Code picks for the model, or 200k up to the model's context window. Picking one runs `/autocompact`, which saves it for the model in your user settings. A size set another way shows as that size, and **Off** shows while auto-compaction is turned off. |
 | **Compact** | Runs `/compact` now. |
 | **Clear** | Runs `/clear`. |
 
 ### Usage
 
-The row sits in the band above the prompt and costs no tokens: it only reads figures Claude Code already has. In the desktop app it is two lines high so the app's taller buttons fit. In the terminal, `ctrl+x tab` moves into the band: Tab walks the controls, Enter presses a button, the arrow keys pick a threshold. `ctrl+x ctrl+a` or the band's `[-]` mark collapses it.
+The row sits in the band above the prompt and costs no tokens: it only reads figures Claude Code already has. In the desktop app it is two lines high so the app's taller buttons fit. In the terminal, `ctrl+x tab` moves into the band: Tab walks the controls, Enter presses a button, the arrow keys pick a window size. `ctrl+x ctrl+a` or the band's `[-]` mark collapses it.
 
 Until the first response of a session, and again after a clear, the fill reads `0%`: the engine counts the system prompt and tools only once a response arrives.
 
@@ -188,15 +188,17 @@ Until the first response of a session, and again after a clear, the fill reads `
 '{"display":"text","details":"false"}' | claude plugin configure context-meter@T-AI-Labs --values-stdin
 ```
 
-Set them as for [context-usage](#options). The row needs about 62 columns with the defaults; on a narrower window the buttons wrap to a second line. `details` off saves about 11 columns, `display` set to `text` about 6:
+Set them as for [context-usage](#options). The row needs about 67 columns with the defaults; on a narrower window the buttons wrap to a second line. `details` off saves about 12 columns, `display` set to `text` about 6:
 
 <p align="center"><img src=".docs/context-narrow.svg" alt="The context row without the token counts" width="640"></p>
 
 ### How auto-compact works
 
-After each turn the mod compares the fill with the threshold and runs `/compact` once it is reached. It fires again only after the fill has dropped below the threshold, so a compaction that lands above it does not loop. Claude Code's built-in auto-compaction still runs at its own limit, so a threshold above that limit never fires.
+Claude Code compacts on its own once the context nears its auto-compact window, and the mod leaves that to it: it reads the window as `/context` does, after each response and after every `/autocompact`, and measures the fill against it. On a model with a 1M context window, Claude Code's default can be smaller than the window, such as 400k, so the row may read 75 % at 300k tokens. A Claude Code that reports no window measures against the model's context window.
 
-Every compaction costs tokens, whether you press Compact or the threshold triggers it: `/compact` is a model request that summarizes the conversation, and the next turn starts on a cold cache. To keep usage down, leave the threshold high and compact by hand when it suits you.
+Every compaction costs tokens, whether you press Compact or Claude Code starts it: `/compact` is a model request that summarizes the conversation, and the next turn starts on a cold cache. A smaller window compacts more often, but every turn after it sends fewer tokens, which usually saves more within a few turns.
+
+Before 0.3.0 the mod compacted on its own at a fill you picked from Off, 97, 90, 70, 60 or 50 %. That ran beside Claude Code's own auto-compaction, and a threshold above Claude Code's never fired. The picked threshold is no longer read.
 
 ## usage-limits&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fusage-limits%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="usage-limits version"></a>
 
@@ -239,7 +241,7 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 The row sits in the band above the prompt and costs no tokens; only Keep warm's refreshes are model requests. Keep warm is a text link in the desktop app and a button elsewhere. In the terminal, `ctrl+x tab` moves into the band, Tab walks the controls and Enter presses one. `ctrl+x ctrl+a` or the band's `[-]` mark collapses it.
 
-Before 0.4.0 cache-meter also showed the context fill, threshold, Compact and Clear. They moved to context-meter, which an update does not install: install it and pick the threshold again.
+Before 0.4.0 cache-meter also showed the context fill, threshold, Compact and Clear. They moved to context-meter, which an update does not install: install it.
 
 ### Options
 

@@ -1,12 +1,12 @@
 {
   "name": "context-meter",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "author": {
     "name": "Claude",
     "email": "noreply@anthropic.com"
   },
   "license": "MIT",
-  "description": "Context fill in one row above the prompt, with a switchable auto-compact threshold and Compact and Clear buttons.",
+  "description": "Context fill against Claude Code's auto-compact window in one row above the prompt, with a dropdown that sets the window and Compact and Clear buttons.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "display": {
@@ -22,7 +22,7 @@
     "details": {
       "type": "boolean",
       "title": "Details",
-      "description": "Show the token counts, such as (100k/1M) in parentheses.",
+      "description": "Show the token counts, such as (100k/400k) in parentheses.",
       "default": true
     }
   }

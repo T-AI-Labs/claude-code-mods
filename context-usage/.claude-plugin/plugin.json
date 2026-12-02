@@ -1,12 +1,12 @@
 {
   "name": "context-usage",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "author": {
     "name": "Claude",
     "email": "noreply@anthropic.com"
   },
   "license": "MIT",
-  "description": "context-meter and usage-limits in one band above the prompt: the context fill with its auto-compact threshold, Compact and Clear, and the 5-hour and weekly usage limits beneath it.",
+  "description": "context-meter and usage-limits in one band above the prompt: the context fill against Claude Code's auto-compact window with a dropdown that sets it, Compact and Clear, and the 5-hour and weekly usage limits beneath it.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "usagePosition": {

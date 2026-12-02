@@ -7,14 +7,11 @@ import type {
   SessionContextUsage,
 } from 'claude-code'
 
-import type { ContextFill } from '../types'
+import type { Compaction, ContextFill } from '../types'
 
-const OFF = 0
-const STEPS = [OFF, 97, 90, 70, 60, 50]
-const stepLabel = (step: number) => (step === OFF ? 'Off' : `${step}%`)
-const OPTIONS = STEPS.map(step => ({ value: String(step), label: stepLabel(step) }))
-const DEFAULT_THRESHOLD = 97
-const STORE_KEY = 'threshold'
+const AUTO = 'auto'
+const OFF = 'off'
+const SIZES = [200_000, 400_000, 600_000, 800_000, 1_000_000]
 
 // Shared with cache-meter, context-meter and usage-limits so the gauges of all rows line up.
 const LABEL_WIDTH = 7
@@ -28,10 +25,7 @@ type Layout = { hasGauge: boolean; hasDetails: boolean }
 const DESKTOP_BUTTON_ROWS = 2
 
 const context = atom({ plugin: 'context-meter', key: 'context' } as const, null)
-const threshold = atom(
-  { plugin: 'context-meter', key: 'threshold' } as const,
-  DEFAULT_THRESHOLD,
-)
+const compaction = atom({ plugin: 'context-meter', key: 'compaction' } as const, null)
 
 const toFill = (live: SessionContextUsage): ContextFill | null =>
   live.percent === undefined || live.tokens === undefined
@@ -39,11 +33,7 @@ const toFill = (live: SessionContextUsage): ContextFill | null =>
     : { percent: live.percent, tokens: live.tokens, window: live.window }
 
 const restore = async ($: EngineInterface) => {
-  const stored = await $.store.get(STORE_KEY)
-
-  if (typeof stored === 'number' && STEPS.includes(stored)) {
-    await update($, threshold, () => stored)
-  }
+  await readCompaction($).catch(() => undefined)
 
   // The engine has no reading before the first response of a session, so an empty one counts as nothing sent yet.
   const usage = await $.session.usage()
@@ -66,20 +56,39 @@ const tokens = (count: number) => {
     : `${Number((count / 1_000_000).toFixed(1))}M`
 }
 
-const contextTone = (percent: number, threshold: number): Color | undefined => {
-  const limit = threshold === OFF ? 100 : threshold
+const contextTone = (percent: number, limit: number): Color | undefined =>
+  percent >= limit ? 'error' : percent >= limit - 15 ? 'warning' : undefined
 
-  return percent >= limit ? 'error' : percent >= limit - 15 ? 'warning' : undefined
+// The window /autocompact set is the one the context is measured against, as /context measures it.
+const roomOf = (fill: ContextFill, held: Compaction | null) => held?.window ?? fill.window
+
+const limitOf = (held: Compaction | null) =>
+  held === null || held.threshold === null ? 100 : Math.round((held.threshold / held.window) * 100)
+
+const sizeLabel = (size: number) => (size >= 1_000_000 ? `${size / 1_000_000}M` : `${size / 1000}k`)
+
+const optionsOf = (model: number, held: Compaction | null) => {
+  const sizes = SIZES.filter(size => size <= model)
+  const custom = held !== null && held.choice !== AUTO && held.choice !== OFF ? Number(held.choice) : undefined
+
+  return [
+    ...(held?.choice === OFF ? [{ value: OFF, label: 'Off' }] : []),
+    { value: AUTO, label: 'Default' },
+    ...[...new Set([...sizes, ...(custom === undefined ? [] : [custom])])]
+      .sort((a, b) => a - b)
+      .map(size => ({ value: String(size), label: sizeLabel(size) })),
+  ]
 }
 
 const meter = (
   { Box, Text }: Tags,
   layout: Layout,
   fill: ContextFill | null,
-  limit: number,
+  held: Compaction | null,
 ) => {
-  const percent = fill === null ? null : fill.percent
-  const tone = contextTone(percent ?? 0, limit)
+  const room = fill === null ? null : roomOf(fill, held)
+  const percent = fill === null || room === null ? null : Math.round((fill.tokens / room) * 100)
+  const tone = contextTone(percent ?? 0, limitOf(held))
   const filled =
     percent === null
       ? 0
@@ -109,7 +118,7 @@ const meter = (
       {layout.hasDetails && (
         <Box minWidth={DETAIL_WIDTH} marginRight={1} flexShrink={0}>
           <Text dimColor>
-            {fill === null ? '' : `(${tokens(fill.tokens)}/${tokens(fill.window)})`}
+            {fill === null || room === null ? '' : `(${tokens(fill.tokens)}/${tokens(room)})`}
           </Text>
         </Box>
       )}
@@ -117,26 +126,44 @@ const meter = (
   )
 }
 
-const runCommand = ($: EngineInterface, command: string) => {
+const runCommand = ($: EngineInterface, command: string, args?: string) =>
   $.command
-    .run({ command })
+    .run({ command, args })
     .catch(() => $.ui.toast(`context-meter: /${command} could not run`))
-}
 
-const cycleThreshold = async ($: EngineInterface) => {
-  const value = await update(
-    $,
-    threshold,
-    held => STEPS[(STEPS.indexOf(held) + 1) % STEPS.length] ?? DEFAULT_THRESHOLD,
-  )
-  await $.store.set(STORE_KEY, value)
-}
+const readCompaction = async ($: EngineInterface) => {
+  const { breakdown } = (await $.session.usage({ breakdown: 'summary' })).context
 
-const setThreshold = async ($: EngineInterface, value: number) => {
-  if (STEPS.includes(value)) {
-    await update($, threshold, () => value)
-    await $.store.set(STORE_KEY, value)
+  // An older Claude Code answers without a breakdown; the row then measures against the model's window.
+  if (breakdown === undefined) {
+    return
   }
+
+  const isSet = breakdown.autocompactSource === 'settings' || breakdown.autocompactSource === 'env'
+  await update($, compaction, () => ({
+    window: breakdown.rawMaxTokens,
+    threshold: breakdown.isAutoCompactEnabled ? (breakdown.autoCompactThreshold ?? null) : null,
+    choice: !breakdown.isAutoCompactEnabled ? OFF : isSet ? String(breakdown.rawMaxTokens) : AUTO,
+  }))
+}
+
+const choose = async ($: EngineInterface, choice: string) => {
+  if (choice === OFF || choice === (await read($, compaction))?.choice) {
+    return
+  }
+
+  await runCommand($, 'autocompact', choice === AUTO ? AUTO : sizeLabel(Number(choice)))
+  await readCompaction($)
+}
+
+const cycle = async ($: EngineInterface, model: number) => {
+  const held = await read($, compaction)
+  const values = optionsOf(model, held)
+    .map(one => one.value)
+    .filter(value => value !== OFF)
+  const at = values.indexOf(held?.choice ?? AUTO)
+
+  await choose($, values[(at + 1) % values.length] ?? AUTO)
 }
 
 export const register: Register = (on, options) => {
@@ -144,8 +171,6 @@ export const register: Register = (on, options) => {
     hasGauge: options.display !== 'text',
     hasDetails: options.details !== false,
   }
-  // Re-armed only once the fill drops below the threshold, so a compaction that lands above it does not loop.
-  let isArmed = true
 
   on('session.start', async ($, e, next) => {
     await restore($)
@@ -164,7 +189,6 @@ export const register: Register = (on, options) => {
 
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear') {
-      isArmed = true
       await update($, context, () => null)
     }
 
@@ -173,20 +197,19 @@ export const register: Register = (on, options) => {
 
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('context')) {
-      const fill = toFill(e.context)
-      const limit = await read($, threshold)
-      await update($, context, () => fill)
-
-      if (fill !== null && (limit === OFF || fill.percent < limit)) {
-        isArmed = true
-      } else if (fill !== null && isArmed) {
-        isArmed = false
-        // A compaction is refused while the turn that raised this measurement still runs.
-        $.clock.after(250, () => runCommand($, 'compact'))
-      }
+      await update($, context, () => toFill(e.context))
+      // The window can change without /autocompact: another model, or a default the account sends later.
+      await readCompaction($).catch(() => undefined)
     }
 
     return next(e)
+  })
+
+  on('command.run', { command: 'autocompact' }, async ($, e, next) => {
+    const ran = await next(e)
+    await readCompaction($).catch(() => undefined)
+
+    return ran
   })
 
   on('session.compact', async ($, e, next) => {
@@ -218,27 +241,30 @@ export const register: Register = (on, options) => {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const fill = await read($, context)
-    const limit = await read($, threshold)
+    const held = await read($, compaction)
+    const model = fill?.window ?? held?.window ?? 0
+    const options = optionsOf(model, held)
+    const choice = held?.choice ?? AUTO
     let picker
 
     // The mobile surface draws no Select.
     if (e.surface === 'mobile') {
       picker = (
         <Button
-          key="threshold"
-          label={`Auto ${stepLabel(limit)}`}
-          onPress={() => void cycleThreshold($)}
+          key="autocompact"
+          label={`Auto ${options.find(one => one.value === choice)?.label ?? 'Default'}`}
+          onPress={() => void cycle($, model)}
         />
       )
     } else {
       const { Select } = $.ui.resolve(e)
       picker = (
         <Select
-          key="threshold"
+          key="autocompact"
           label="Auto"
-          options={OPTIONS}
-          value={String(limit)}
-          onSelect={value => void setThreshold($, Number(value))}
+          options={options}
+          value={choice}
+          onSelect={value => void choose($, value)}
         />
       )
     }
@@ -252,11 +278,11 @@ export const register: Register = (on, options) => {
           // The desktop's native Button is taller than one text row and spills onto the row below.
           minHeight={e.surface === 'desktop' ? DESKTOP_BUTTON_ROWS : undefined}
         >
-          {meter({ Box, Text }, layout, fill, limit)}
+          {meter({ Box, Text }, layout, fill, held)}
           <Box flexDirection="row" gap={1} flexShrink={0}>
             {picker}
-            <Button key="compact" label="Compact" onPress={() => runCommand($, 'compact')} />
-            <Button key="clear" label="Clear" onPress={() => runCommand($, 'clear')} />
+            <Button key="compact" label="Compact" onPress={() => void runCommand($, 'compact')} />
+            <Button key="clear" label="Clear" onPress={() => void runCommand($, 'clear')} />
           </Box>
         </Box>
         {below}
