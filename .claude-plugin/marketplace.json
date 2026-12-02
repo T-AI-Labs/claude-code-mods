@@ -11,7 +11,7 @@
     {
       "name": "context-usage",
       "source": "./context-usage",
-      "description": "context-meter and usage-limits in one band above the prompt: the context fill with its auto-compact threshold, Compact and Clear, and the 5-hour and weekly usage limits beneath it."
+      "description": "context-meter and usage-limits in one band above the prompt: the context fill against Claude Code's auto-compact window with a dropdown that sets it, Compact and Clear, and the 5-hour and weekly usage limits beneath it."
     },
     {
       "name": "cache-meter",
@@ -21,7 +21,7 @@
     {
       "name": "context-meter",
       "source": "./context-meter",
-      "description": "Context fill in one row above the prompt, with a switchable auto-compact threshold and Compact and Clear buttons."
+      "description": "Context fill against Claude Code's auto-compact window in one row above the prompt, with a dropdown that sets the window and Compact and Clear buttons."
     },
     {
       "name": "usage-limits",

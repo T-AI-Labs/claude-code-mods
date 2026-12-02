@@ -2,6 +2,10 @@ import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 import { expect, mock, test } from 'claude-code/testing'
 
+const TYPED = {
+  origin: { kind: 'composer' },
+  presentation: { isFullscreen: false, columns: 120 },
+} as const
 const SURFACES = ['terminal', 'desktop'] as const
 const NOW = Date.parse('2026-10-12T10:00:00Z')
 const BAND = {
@@ -21,8 +25,8 @@ const LIMITS = [
   { kind: 'five_hour', percentUsed: 42, resetsAt: '2026-10-12T12:13:00Z' },
 ]
 
-const measured = (percent: number) => ({
-  context: { tokens: percent * 2000, window: 200_000, percent },
+const measured = (percent: number, model = 200_000) => ({
+  context: { tokens: percent * (model / 100), window: model, percent },
   rateLimits: LIMITS,
   changed: ['context' as const, 'rateLimits' as const],
 })
@@ -41,18 +45,64 @@ const share = (on: On, stored: Record<string, unknown> | Map<string, unknown>) =
   })
 }
 
-const world = (on: On, stored: Record<string, unknown> | Map<string, unknown> = {}) => {
+type Window = { size: number; source: 'auto' | 'model-default' | 'settings'; isOn?: boolean }
+
+const breakdown = (held: Window) => ({
+  categories: [],
+  totalTokens: 0,
+  maxTokens: held.size,
+  rawMaxTokens: held.size,
+  autocompactSource: held.source,
+  percentage: 0,
+  gridRows: [],
+  model: 'claude-opus-5-5',
+  memoryFiles: [],
+  mcpTools: [],
+  agents: [],
+  ...(held.isOn === false ? {} : { autoCompactThreshold: Math.round(held.size * 0.967) }),
+  isAutoCompactEnabled: held.isOn !== false,
+  apiUsage: null,
+})
+
+const SIZE = /^(\d+(?:\.\d+)?)([kM])$/
+
+// What /autocompact leaves behind: auto falls back to the model's default, a size is saved to the settings.
+const autocompact = (args: string, fallback: Window): Window => {
+  const size = SIZE.exec(args)
+
+  return size === null
+    ? fallback
+    : { size: Number(size[1]) * (size[2] === 'M' ? 1_000_000 : 1000), source: 'settings' }
+}
+
+type Setup = { model?: number; window?: Window | null }
+
+const world = (
+  on: On,
+  stored: Record<string, unknown> | Map<string, unknown> = {},
+  { model = 200_000, window = { size: model, source: 'auto' } }: Setup = {},
+) => {
   const commands: string[] = []
   const clock = mock.clock(on, { now: NOW })
+  const fallback = window
+  let held = window
   share(on, stored)
   on('session.start', ($, e) => ({ cwd: e.cwd }))
-  on('session.usage', () => ({
-    value: { startedAt: 0, context: { window: 200_000 }, rateLimits: [] },
+  on('session.usage', ($, e) => ({
+    value: {
+      startedAt: 0,
+      context: { window: model, ...(e.breakdown !== undefined && held !== null ? { breakdown: breakdown(held) } : {}) },
+      rateLimits: [],
+    },
   }))
   on('classic.SessionStart', () => ({}))
   on('session.measure', ($, e) => ({ changed: e.changed }))
   on('command.run', ($, e) => {
-    commands.push(e.command)
+    commands.push([e.command, e.args].filter(Boolean).join(' '))
+
+    if (e.command === 'autocompact' && held !== null && fallback !== null) {
+      held = autocompact(e.args, fallback)
+    }
 
     return { text: '' }
   })
@@ -83,7 +133,7 @@ test('shows the context row with its controls and the usage row beneath it', asy
     expect(await ui.find({ type: 'Text', text: '42%' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: '(2h 13m)' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: '(3d 4h)' })).toBeDefined()
-    expect(await ui.find({ type: 'Select', key: 'threshold' })).toBeDefined()
+    expect(await ui.find({ type: 'Select', key: 'autocompact' })).toBeDefined()
     expect(await ui.find({ text: /compact/i })).toBeDefined()
     expect(await ui.find({ text: /clear/i })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'below' })).toBeDefined()
@@ -131,8 +181,8 @@ test('shows an empty context and the last usage reading before the first respons
   }
 })
 
-test('brings the threshold, an empty context and the usage reading back after a /clear', async ($, on) => {
-  world(on, { threshold: 70, reading: { windows: LIMITS } })
+test('brings the auto-compact window, an empty context and the usage reading back after a /clear', async ($, on) => {
+  world(on, { reading: { windows: LIMITS } }, { model: 1_000_000, window: { size: 600_000, source: 'settings' } })
   await $.session.measure(measured(41))
   await $.classic.SessionStart({ source: 'clear' })
 
@@ -140,9 +190,9 @@ test('brings the threshold, an empty context and the usage reading back after a 
     const ui = await $.ui.mount({ ...BAND, surface })
 
     expect(await ui.find({ type: 'Text', text: '0%' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: '(0/200k)' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: '(0/600k)' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: '42%' })).toBeDefined()
-    expect((await ui.find({ key: 'threshold' }))?.props.value).toBe('70')
+    expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('600000')
     await ui.unmount()
   }
 })
@@ -175,55 +225,125 @@ test('keeps a window that has reset since the stored reading, at zero, after a /
   }
 })
 
-test('compacts once at the stored threshold and re-arms below it', async ($, on) => {
-  const { commands, clock } = world(on, { threshold: 50 })
+test('measures the context against the auto-compact window Claude Code uses', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: { size: 400_000, source: 'model-default' } })
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
-
-  await $.session.measure(measured(49))
-  await clock.advance(1000)
-  expect(commands).toEqual([])
-
-  await $.session.measure(measured(55))
-  await $.session.measure(measured(58))
-  await clock.advance(1000)
-  expect(commands).toEqual(['compact'])
-
-  await $.session.measure(measured(20))
-  await $.session.measure(measured(51))
-  await clock.advance(1000)
-  expect(commands).toEqual(['compact', 'compact'])
-})
-
-test('on mobile the threshold is a button that steps through the values', async ($, on) => {
-  world(on)
-  const ui = await $.ui.mount({ ...BAND, surface: 'mobile' })
-
-  for (const label of ['90%', '70%', '60%', '50%', 'Off', '97%']) {
-    await ui.press({ key: 'threshold' })
-    expect((await ui.find({ key: 'threshold' }))?.props.label).toBe(`Auto ${label}`)
-  }
-
-  await ui.unmount()
-})
-
-test('the threshold picker starts with Off', async ($, on) => {
-  world(on)
+  await $.session.measure(measured(30, 1_000_000))
 
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
 
-    expect((await ui.find({ key: 'threshold' }))?.props.options).toEqual([
-      { value: '0', label: 'Off' },
-      ...[97, 90, 70, 60, 50].map(step => ({ value: `${step}`, label: `${step}%` })),
+    expect(await ui.find({ type: 'Text', text: '75%' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: '(300k/400k)' })).toBeDefined()
+    expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('auto')
+    expect((await ui.find({ key: 'autocompact' }))?.props.options).toEqual([
+      { value: 'auto', label: 'Default' },
+      ...['200k', '400k', '600k', '800k', '1M'].map(label => ({
+        value: String(Number.parseFloat(label) * (label.endsWith('M') ? 1_000_000 : 1000)),
+        label,
+      })),
     ])
-    await ui.select({ key: 'threshold', value: '0' })
-    expect((await ui.find({ key: 'threshold' }))?.props.value).toBe('0')
     await ui.unmount()
   }
 })
 
-test('never compacts while the threshold is off', async ($, on) => {
-  const { commands, clock } = world(on, { threshold: 0 })
+test('offers only the sizes that fit the model', async ($, on) => {
+  world(on)
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  expect((await ui.find({ key: 'autocompact' }))?.props.options).toEqual([
+    { value: 'auto', label: 'Default' },
+    { value: '200000', label: '200k' },
+  ])
+  await ui.unmount()
+})
+
+test('a size picked from the list runs /autocompact and the row measures against it', async ($, on) => {
+  const { commands } = world(on, {}, { model: 1_000_000, window: { size: 400_000, source: 'model-default' } })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+  await $.session.measure(measured(30, 1_000_000))
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    await ui.select({ key: 'autocompact', value: '600000' })
+
+    expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('600000')
+    expect(await ui.find({ type: 'Text', text: '(300k/600k)' })).toBeDefined()
+    await ui.select({ key: 'autocompact', value: 'auto' })
+    expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('auto')
+    expect(await ui.find({ type: 'Text', text: '(300k/400k)' })).toBeDefined()
+    await ui.unmount()
+  }
+
+  expect(commands).toEqual(['autocompact 600k', 'autocompact auto', 'autocompact 600k', 'autocompact auto'])
+})
+
+test('a size set elsewhere shows as that size, also one off the list', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: { size: 500_000, source: 'settings' } })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const picker = await ui.find({ key: 'autocompact' })
+
+  expect(picker?.props.value).toBe('500000')
+  expect(picker?.props.options).toContainEqual({ value: '500000', label: '500k' })
+  await ui.unmount()
+})
+
+test('reads the window again after the person runs /autocompact', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: { size: 400_000, source: 'model-default' } })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+  await $.command.run({ ...TYPED, command: 'autocompact', args: '800k' })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('800000')
+  await ui.unmount()
+})
+
+test('on mobile the window is a button that steps through the sizes', async ($, on) => {
+  const { commands } = world(on, {}, { model: 1_000_000, window: { size: 400_000, source: 'model-default' } })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'mobile' })
+
+  expect((await ui.find({ key: 'autocompact' }))?.props.label).toBe('Auto Default')
+
+  for (const label of ['200k', '400k', '600k', '800k', '1M', 'Default']) {
+    await ui.press({ key: 'autocompact' })
+    expect((await ui.find({ key: 'autocompact' }))?.props.label).toBe(`Auto ${label}`)
+  }
+
+  expect(commands.at(-1)).toBe('autocompact auto')
+  await ui.unmount()
+})
+
+test('shows Off while auto-compaction is turned off', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: { size: 1_000_000, source: 'auto', isOn: false } })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('off')
+  expect(((await ui.find({ key: 'autocompact' }))?.props.options as unknown[])[0]).toEqual({ value: 'off', label: 'Off' })
+  await ui.unmount()
+})
+
+test('measures against the model window on a Claude Code without the breakdown', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: null })
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+  await $.session.measure(measured(30, 1_000_000))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Text', text: '(300k/1M)' })).toBeDefined()
+  expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('auto')
+  await ui.unmount()
+})
+
+test('leaves compacting to Claude Code, however full the context gets', async ($, on) => {
+  const { commands, clock } = world(on)
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
 
   await $.session.measure(measured(99))

@@ -1,5 +1,7 @@
 export type ContextFill = { percent: number; tokens: number; window: number }
 
+export type Compaction = { window: number; threshold: number | null; choice: string }
+
 export type UsageWindow = {
   kind: string
   percentUsed: number
@@ -12,7 +14,7 @@ declare module 'claude-code' {
   interface PluginState {
     'context-usage': {
       context: ContextFill | null
-      threshold: number
+      compaction: Compaction | null
       windows: UsageWindow[]
       now: number
     }
