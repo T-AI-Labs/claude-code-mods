@@ -330,15 +330,39 @@ test('shows Off while auto-compaction is turned off', async ($, on) => {
   await ui.unmount()
 })
 
-test('measures against the model window on a Claude Code without the breakdown', async ($, on) => {
+test('measures against the model window and offers no window on a Claude Code without the breakdown', async ($, on) => {
   world(on, {}, { model: 1_000_000, window: null })
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
   await $.session.measure(measured(30, 1_000_000))
 
+  for (const surface of [...SURFACES, 'mobile' as const]) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+
+    expect(await ui.find({ type: 'Text', text: '(300k/1M)' })).toBeDefined()
+    expect(await ui.find({ key: 'autocompact' })).toBeUndefined()
+    expect(await ui.find({ key: 'compact' })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('offers every size that fits the model after a compaction that reports no size', async ($, on) => {
+  world(on, {}, { model: 1_000_000, window: { size: 400_000, source: 'model-default' } })
+  on('session.compact', ($, e) => ({ messages: e.messages }))
+  await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+  await $.session.measure(measured(30, 1_000_000))
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'summary', toolUses: [] }] })
+
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
-  expect(await ui.find({ type: 'Text', text: '(300k/1M)' })).toBeDefined()
-  expect((await ui.find({ key: 'autocompact' }))?.props.value).toBe('auto')
+  expect(await ui.find({ type: 'Text', text: '–' })).toBeDefined()
+  expect(((await ui.find({ key: 'autocompact' }))?.props.options as { label: string }[]).map(one => one.label)).toEqual([
+    'Default',
+    '200k',
+    '400k',
+    '600k',
+    '800k',
+    '1M',
+  ])
   await ui.unmount()
 })
 

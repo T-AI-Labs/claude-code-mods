@@ -26,6 +26,8 @@ const DESKTOP_BUTTON_ROWS = 2
 
 const context = atom({ plugin: 'context-meter', key: 'context' } as const, null)
 const compaction = atom({ plugin: 'context-meter', key: 'compaction' } as const, null)
+// Kept apart from the context fill, which a compaction can leave without a reading.
+const modelWindow = atom({ plugin: 'context-meter', key: 'model' } as const, 0)
 
 const toFill = (live: SessionContextUsage): ContextFill | null =>
   live.percent === undefined || live.tokens === undefined
@@ -37,6 +39,7 @@ const restore = async ($: EngineInterface) => {
 
   // The engine has no reading before the first response of a session, so an empty one counts as nothing sent yet.
   const usage = await $.session.usage()
+  await update($, modelWindow, () => usage.context.window)
   await update(
     $,
     context,
@@ -153,7 +156,8 @@ const choose = async ($: EngineInterface, choice: string) => {
   }
 
   await runCommand($, 'autocompact', choice === AUTO ? AUTO : sizeLabel(Number(choice)))
-  await readCompaction($)
+  // The mod's own command.run does not pass through its own command.run hook.
+  await readCompaction($).catch(() => undefined)
 }
 
 const cycle = async ($: EngineInterface, model: number) => {
@@ -198,6 +202,7 @@ export const register: Register = (on, options) => {
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('context')) {
       await update($, context, () => toFill(e.context))
+      await update($, modelWindow, () => e.context.window)
       // The window can change without /autocompact: another model, or a default the account sends later.
       await readCompaction($).catch(() => undefined)
     }
@@ -242,13 +247,16 @@ export const register: Register = (on, options) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const fill = await read($, context)
     const held = await read($, compaction)
-    const model = fill?.window ?? held?.window ?? 0
+    const model = await read($, modelWindow)
     const options = optionsOf(model, held)
     const choice = held?.choice ?? AUTO
     let picker
 
-    // The mobile surface draws no Select.
-    if (e.surface === 'mobile') {
+    // Without the breakdown the pick could not be read back, so the row offers none.
+    if (held === null) {
+      picker = null
+    } else if (e.surface === 'mobile') {
+      // The mobile surface draws no Select.
       picker = (
         <Button
           key="autocompact"

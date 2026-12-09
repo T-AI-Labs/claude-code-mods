@@ -7,6 +7,7 @@ declare module 'claude-code' {
     'context-meter': {
       context: ContextFill | null
       compaction: Compaction | null
+      model: number
     }
   }
 }

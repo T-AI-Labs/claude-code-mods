@@ -194,7 +194,7 @@ Set them as for [context-usage](#options). The row needs about 67 columns with t
 
 ### How auto-compact works
 
-Claude Code compacts on its own once the context nears its auto-compact window, and the mod leaves that to it: it reads the window as `/context` does, after each response and after every `/autocompact`, and measures the fill against it. On a model with a 1M context window, Claude Code's default can be smaller than the window, such as 400k, so the row may read 75 % at 300k tokens. A Claude Code that reports no window measures against the model's context window.
+Claude Code compacts on its own once the context nears its auto-compact window, and the mod leaves that to it: it reads the window as `/context` does, after each response and after every `/autocompact`, and measures the fill against it. On a model with a 1M context window, Claude Code's default can be smaller than the window, such as 400k, so the row may read 75 % at 300k tokens. A Claude Code that reports no window measures against the model's context window and shows no Auto dropdown, since a pick could not be read back.
 
 Every compaction costs tokens, whether you press Compact or Claude Code starts it: `/compact` is a model request that summarizes the conversation, and the next turn starts on a cold cache. A smaller window compacts more often, but every turn after it sends fewer tokens, which usually saves more within a few turns.
 
