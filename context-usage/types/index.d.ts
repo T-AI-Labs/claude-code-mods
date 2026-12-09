@@ -15,6 +15,7 @@ declare module 'claude-code' {
     'context-usage': {
       context: ContextFill | null
       compaction: Compaction | null
+      model: number
       windows: UsageWindow[]
       now: number
     }
