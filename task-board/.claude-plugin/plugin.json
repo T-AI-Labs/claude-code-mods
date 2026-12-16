@@ -2,8 +2,8 @@
   "name": "task-board",
   "version": "0.1.0",
   "author": {
-    "name": "Claude",
-    "email": "noreply@anthropic.com"
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
   "description": "A task board per project, opened with /task-board: lanes for ideas, todo, in progress and done, tasks with keys, details and priority, saved prompt snippets, and a row above the prompt that creates tasks while Claude works. A prompt that names a task key gets its details attached for Claude.",

@@ -2,8 +2,8 @@
   "name": "context-meter",
   "version": "0.3.1",
   "author": {
-    "name": "Claude",
-    "email": "noreply@anthropic.com"
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
   "description": "Context fill against Claude Code's auto-compact window in one row above the prompt, with a dropdown that sets the window and Compact and Clear buttons.",

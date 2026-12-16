@@ -2,8 +2,8 @@
   "name": "cache-meter",
   "version": "0.4.3",
   "author": {
-    "name": "Claude",
-    "email": "noreply@anthropic.com"
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
   "description": "Prompt-cache hit rate in one row above the prompt, with how long the cache stays warm and a Keep warm switch that refreshes it while you are away.",

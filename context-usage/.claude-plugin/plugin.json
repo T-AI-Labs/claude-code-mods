@@ -2,8 +2,8 @@
   "name": "context-usage",
   "version": "0.3.1",
   "author": {
-    "name": "Claude",
-    "email": "noreply@anthropic.com"
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
   "description": "context-meter and usage-limits in one band above the prompt: the context fill against Claude Code's auto-compact window with a dropdown that sets it, Compact and Clear, and the 5-hour and weekly usage limits beneath it.",

@@ -2,8 +2,8 @@
   "name": "command-center",
   "version": "0.3.2",
   "author": {
-    "name": "Claude",
-    "email": "noreply@anthropic.com"
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
   "description": "One row above the prompt with a source filter, an agent dropdown and one dropdown for skills and commands, and Insert and Run buttons that put the pick into the prompt or start it.",
