@@ -1,5 +1,6 @@
-import type { On } from 'claude-code'
+import type { CommandInfo, On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 const SURFACES = ['terminal', 'desktop'] as const
 const BAND = {
@@ -7,6 +8,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 120,
@@ -50,7 +52,7 @@ const COMMANDS = [
   { name: 'review-pr', description: 'Review a pull request', source: 'plugin', plugin: 'gh-tools' },
 ] as const
 
-type World = { draft?: string; stored?: Record<string, unknown>; commands?: readonly object[] }
+type World = { draft?: string; stored?: Record<string, unknown>; commands?: readonly CommandInfo[] }
 
 const world = (on: On, options: World = {}) => {
   const filled: string[] = []
@@ -62,7 +64,7 @@ const world = (on: On, options: World = {}) => {
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.root', () => ({ value: '/work' }))
   on('classic.SessionStart', () => ({}))
-  on('turn.complete', () => ({}))
+  on('turn.complete', () => ({ text: '' }))
   on('command.list', () => ({ value: [...COMMANDS, ...(options.commands ?? [])] }))
   on('fs.list', ($, e) => {
     const names = DIRS[posix(e.path)]
@@ -113,7 +115,7 @@ const world = (on: On, options: World = {}) => {
   return { filled, ran, spawned }
 }
 
-const start = ($: Parameters<Parameters<typeof test>[1]>[0]) =>
+const start = ($: Engine) =>
   $.session.start({ cwd: '/work', surface: 'desktop', isInteractive: true })
 
 type Option = { value: string; label?: string }
@@ -121,7 +123,7 @@ type Option = { value: string; label?: string }
 const options = (props: Record<string, unknown>) => props.options as Option[]
 const values = (props: Record<string, unknown>) => options(props).map(one => one.value)
 
-const mounted = async ($: Parameters<Parameters<typeof test>[1]>[0]) => {
+const mounted = async ($: Engine) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const shown = async (key: string) => {
     const picker = await ui.find({ type: 'Select', key })
@@ -221,7 +223,7 @@ test("files the repository's own skills and commands under Project", async ($, o
 })
 
 test('keeps the slash dropdown within 64 options, the recently used first', async ($, on) => {
-  const many = Array.from({ length: 80 }, (_, index) => ({
+  const many = Array.from({ length: 80 }, (_, index): CommandInfo => ({
     name: `cmd-${String(index).padStart(2, '0')}`,
     description: '',
     source: 'builtin',

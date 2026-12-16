@@ -15,6 +15,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const STORE_KEY = 'reading'
+const PLUGIN = 'usage-limits'
 
 // Shared with cache-meter, context-meter and usage-limits so the gauges of all rows line up.
 const LABEL_WIDTH = 7
@@ -245,5 +246,13 @@ export const register: Register = (on, options) => {
         </Box>
       </Box>
     )
+  })
+
+  // Newer engines ask each plugin for its row alone and stack the rows here, so ours moves to the end.
+  on('ui.render', { component: 'AbovePromptList' }, ($, e, next) => {
+    const { rows } = e.props
+    const own = rows.filter(row => row.plugin === PLUGIN)
+
+    return next({ ...e, props: { ...e.props, rows: [...rows.filter(row => row.plugin !== PLUGIN), ...own] } })
   })
 }
