@@ -8,12 +8,19 @@ on:
 permissions:
   contents: read
 
-env:
-  CLAUDE_CODE_VERSION: 2.1.295
-
 jobs:
-  validate:
+  versions:
+    name: Claude Code ${{ matrix.claude-code }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported version warns about hooks only newer versions run, so it is not strict.
+          - claude-code: 2.1.295
+            strict: ""
+          - claude-code: 2.1.347
+            strict: --strict
     steps:
       - uses: actions/checkout@v7
 
@@ -22,17 +29,26 @@ jobs:
           node-version: 22
 
       - name: Install Claude Code
-        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+        run: npm install --global "@anthropic-ai/claude-code@${{ matrix.claude-code }}"
 
       - name: Validate the marketplace
-        run: claude plugin validate .
+        run: claude plugin validate . ${{ matrix.strict }}
 
       - name: Validate and test each mod
         run: |
           for manifest in */.claude-plugin/plugin.json; do
             mod=$(dirname "$(dirname "$manifest")")
             echo "::group::$mod"
-            claude plugin validate "$mod"
+            claude plugin validate "$mod" ${{ matrix.strict }}
             claude plugin test "$mod"
             echo "::endgroup::"
           done
+
+  # The check main's branch protection requires; it runs always, as a skipped one would count as passed.
+  validate:
+    needs: versions
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every version to pass
+        run: test "${{ needs.versions.result }}" = success
