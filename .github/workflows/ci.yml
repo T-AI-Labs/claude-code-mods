@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  versions:
     name: Claude Code ${{ matrix.claude-code }}
     runs-on: ubuntu-latest
     strategy:
@@ -43,3 +43,12 @@ jobs:
             claude plugin test "$mod"
             echo "::endgroup::"
           done
+
+  # The check main's branch protection requires; it runs always, as a skipped one would count as passed.
+  validate:
+    needs: versions
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every version to pass
+        run: test "${{ needs.versions.result }}" = success
