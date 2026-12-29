@@ -40,7 +40,7 @@ const statusOf = (windows: readonly UsageWindow[], at: number, style: Style) => 
     return `${iconOf(Math.min(...lefts.map(one => one.left)))} ${lefts.map(one => `${one.left}%`).join(' / ')}`
   }
 
-  return lefts.map(one => `${iconOf(one.left)}${one.left}% (${one.label})`).join(' ')
+  return lefts.map(one => `${iconOf(one.left)} ${one.left}% (${one.label})`).join(' ')
 }
 
 // Every session writes the same store, so the newest measurement of any of them wins.

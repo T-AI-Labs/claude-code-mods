@@ -241,7 +241,7 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 <p align="center"><img src=".docs/usage.svg" alt="The usage status line beside the model: a battery for the 5-hour and one for the weekly limit" width="720"></p>
 
-What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋78% (5h) 🔋90% (7d)`. A battery turns to 🪫 at 25 % left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
+What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋 78% (5h) 🔋 90% (7d)`. A battery turns to 🪫 at 25 % left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
 
 ### Usage
 
