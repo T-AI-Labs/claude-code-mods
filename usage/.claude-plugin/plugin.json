@@ -1,0 +1,23 @@
+{
+  "name": "usage",
+  "version": "0.1.0",
+  "author": {
+    "name": "T-AI-Labs",
+    "email": "CleanMyPost@gmx.de"
+  },
+  "license": "MIT",
+  "description": "What is left of the 5-hour and weekly usage limits, as two batteries in percent, in the status line beside the model under the prompt.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "style": {
+      "type": "string",
+      "title": "Style",
+      "description": "brackets shows a battery and the percentage left for each limit, with 5h or 7d in brackets; slash shows one battery and both percentages, 5h first.",
+      "options": [
+        "brackets",
+        "slash"
+      ],
+      "default": "brackets"
+    }
+  }
+}

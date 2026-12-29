@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 56" width="720" height="56" role="img" aria-labelledby="t d">
+  <title id="t">The usage status line in the desktop app</title>
+  <desc id="d">Illustration with sample figures. In the footer under the prompt, beside the model: usage, a battery with 78 percent left of the 5-hour limit, and one with 90 percent left of the weekly limit.</desc>
+  <rect width="720" height="56" rx="12" fill="#1a1a1a"/>
+  <g font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
+    <text x="24" y="33" fill="#8c8c8c" xml:space="preserve">claude-code-mods  Local  main</text>
+    <text x="330" y="33" fill="#8c8c8c" font-size="12">usage</text>
+    <rect x="378.5" y="23.5" width="16" height="10" rx="2" fill="none" stroke="#8c8c8c"/>
+    <rect x="380.5" y="25.5" width="9.4" height="6" rx="1" fill="#5fb36b"/>
+    <rect x="395" y="26.5" width="2" height="4" rx="1" fill="#8c8c8c"/>
+    <text x="402" y="33" fill="#e8e8e8">78% (5h)</text>
+    <rect x="480.5" y="23.5" width="16" height="10" rx="2" fill="none" stroke="#8c8c8c"/>
+    <rect x="482.5" y="25.5" width="10.8" height="6" rx="1" fill="#5fb36b"/>
+    <rect x="497" y="26.5" width="2" height="4" rx="1" fill="#8c8c8c"/>
+    <text x="504" y="33" fill="#e8e8e8">90% (7d)</text>
+    <text x="586" y="33" fill="#e8e8e8">Opus 5.5</text>
+    <text x="661" y="33" fill="#8c8c8c">High</text>
+  </g>
+</svg>

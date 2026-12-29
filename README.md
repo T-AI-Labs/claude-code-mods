@@ -126,6 +126,16 @@ claude plugin update usage-limits@T-AI-Labs
 ```
 
 </td><td><img src=".docs/usage-limits-terminal.svg" alt="The usage-limits row in the terminal" width="320"></td></tr>
+<tr><td><a href="#usage">usage</a></td><td>
+
+What is left of the usage limits, as batteries beside the model.
+
+```
+claude plugin install usage@T-AI-Labs
+claude plugin update usage@T-AI-Labs
+```
+
+</td><td><img src=".docs/usage.svg" alt="The usage status line in the desktop app" width="320"></td></tr>
 </table>
 
 ## Terminal and desktop app
@@ -226,6 +236,28 @@ Sessions running side by side share their readings through a file on your machin
 ```
 
 Set them as for [context-usage](#options). Give the row mods the same `display` and `details` to keep their columns aligned.
+
+## usage&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fusage%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="usage version"></a>
+
+<p align="center"><img src=".docs/usage.svg" alt="The usage status line beside the model: a battery for the 5-hour and one for the weekly limit" width="720"></p>
+
+What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋78% (5h) 🔋90% (7d)`. A battery turns to 🪫 at 25 % left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
+
+### Usage
+
+The line costs no tokens. Claude Code reports the limits only on a subscription plan, with each response; until the first one the line shows the last reading, with a window that has reset since at 100 %, and with no reading at all it stays empty.
+
+Sessions running side by side share their readings through a file on your machine, once a minute, so an idle session still shows what the others used. usage keeps its own store, apart from usage-limits and context-usage.
+
+### Options
+
+| Option | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `style` | `brackets`, `slash` | `brackets` | `brackets` shows a battery for each limit, with `5h` or `7d` in brackets; `slash` shows one battery for the lower of the two and both percentages, the 5-hour limit first: `🔋 78% / 90%`. |
+
+```
+'{"style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
+```
 
 ## cache-meter&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcache-meter%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="cache-meter version"></a>
 
