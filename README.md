@@ -135,7 +135,7 @@ claude plugin install usage@T-AI-Labs
 claude plugin update usage@T-AI-Labs
 ```
 
-</td><td><img src=".docs/usage.svg" alt="The usage status line in the desktop app" width="320"></td></tr>
+</td><td><img src=".docs/usage.svg" alt="The usage meters in the desktop app" width="320"></td></tr>
 </table>
 
 ## Terminal and desktop app
@@ -239,13 +239,13 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 ## usage&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fusage%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="usage version"></a>
 
-<p align="center"><img src=".docs/usage.svg" alt="The usage status line beside the model: a battery for the 5-hour and one for the weekly limit" width="720"></p>
+<p align="center"><img src=".docs/usage.svg" alt="The usage meters beside the model: three segments and a percentage for the 5-hour limit, then the same for the weekly limit" width="720"></p>
 
-How much of the 5-hour and weekly limits is used, in the status line under the prompt instead of a row above it: `🔋 22% (5h) 🔋 10% (7d)`. The battery turns to 🪫 at 75 % used and to 🔴 once the limit is reached. The `show` option puts what is left in place of what is used. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
+How much of the 5-hour and weekly limits is used, in the footer under the prompt instead of a row above it: `▰▰▱ 65%  ▰▱▱ 22%`, the 5-hour limit first. Each of the three segments stands for a third of a limit and fills once that third is begun; one filled segment is green, two are yellow and three are red, and the percentage turns red once the limit is reached. Hovering a meter shows a card that names its limit and when it resets, such as `5-hour limit: 65% used, resets in 2h 13m`. The `show` option puts what is left in place of what is used. The meters sit with the footer's mode labels, beside the model in the desktop app and at the right of the footer in the terminal; other surfaces, such as VS Code, do not draw them.
 
 ### Usage
 
-The line costs no tokens. Claude Code reports the limits only on a subscription plan, with each response; until the first one the line shows the last reading, with a window that has reset since at 100 %, and with no reading at all it stays empty.
+The meters cost no tokens. Claude Code reports the limits only on a subscription plan, with each response; until the first one the meters show the last reading, with a window that has reset since at 0 % used, and with no reading at all they stay hidden.
 
 Sessions running side by side share their readings through a file on your machine, once a minute, so an idle session still shows what the others used. usage keeps its own store, apart from usage-limits and context-usage.
 
@@ -253,11 +253,10 @@ Sessions running side by side share their readings through a file on your machin
 
 | Option | Values | Default | Effect |
 | --- | --- | --- | --- |
-| `show` | `used`, `left` | `used` | `used` shows how much of each limit is used; `left` shows how much is left: `🔋 78% (5h) 🔋 90% (7d)`. The battery turns to 🪫 at 25 % left and to 🔴 at the limit either way. |
-| `style` | `brackets`, `slash` | `brackets` | `brackets` shows a battery for each limit, with `5h` or `7d` in brackets; `slash` shows one battery for the lower of the two and both percentages, the 5-hour limit first: `🔋 78% / 90%`. |
+| `show` | `used`, `left` | `used` | `used` shows how much of each limit is used; `left` shows how much is left: `▰▰▱ 35%  ▰▱▱ 78%`. The segments fill as a limit is used either way. |
 
 ```
-'{"show":"left","style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
+'{"show":"left"}' | claude plugin configure usage@T-AI-Labs --values-stdin
 ```
 
 ## cache-meter&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcache-meter%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="cache-meter version"></a>

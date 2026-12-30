@@ -5,7 +5,7 @@
     "email": "CleanMyPost@gmx.de"
   },
   "metadata": {
-    "description": "Mods for Claude Code: a context and usage-limits band with compaction controls, a prompt-cache row that keeps the cache warm, the context and usage-limits rows on their own, usage-limit batteries in the status line,a row of dropdowns that inserts or runs an agent, skill or command, a task board fed from above the prompt, a catalog pane that explains the setup and the Claude Code version, a usage pane that adds up tokens, cache hits and API price, and a test explorer that runs the project's tests."
+    "description": "Mods for Claude Code: a context and usage-limits band with compaction controls, a prompt-cache row that keeps the cache warm, the context and usage-limits rows on their own, usage-limit meters in the footer, a row of dropdowns that inserts or runs an agent, skill or command, a task board fed from above the prompt, a catalog pane that explains the setup and the Claude Code version, a usage pane that adds up tokens, cache hits and API price, and a test explorer that runs the project's tests."
   },
   "plugins": [
     {
@@ -31,7 +31,7 @@
     {
       "name": "usage",
       "source": "./usage",
-      "description": "How much of the 5-hour and weekly usage limits is used, or what is left, in percent beside a battery, in the status line beside the model under the prompt."
+      "description": "How much of the 5-hour and weekly usage limits is used, as three colored segments and a percentage in the footer beside the model."
     },
     {
       "name": "command-center",
