@@ -3,7 +3,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Reading, UsageWindow } from '../types'
 
-const KINDS = ['five_hour', 'seven_day']
+const LABELS: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
+const KINDS = Object.keys(LABELS)
 const MINUTE = 60_000
 const STORE_KEY = 'reading'
 const SEGMENTS = 3
@@ -103,6 +104,7 @@ export const register: Register = (on, options) => {
 
           return (
             <Box key={kind} gap={1} alignItems="center">
+              <Text dimColor>{LABELS[kind]}</Text>
               <Text>
                 <Text color={COLORS[filled - 1]}>{'▰'.repeat(filled)}</Text>
                 <Text dimColor>{'▱'.repeat(SEGMENTS - filled)}</Text>

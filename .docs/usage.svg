@@ -1,17 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 56" width="720" height="56" role="img" aria-labelledby="t d">
   <title id="t">The usage meters in the desktop app</title>
-  <desc id="d">Illustration with sample figures. In the footer under the prompt, beside the model: two of three yellow segments and 65 percent used of the 5-hour limit, then one of three green segments and 22 percent used of the weekly limit.</desc>
+  <desc id="d">Illustration with sample figures. In the footer under the prompt, beside the model: 5h with two of three yellow segments and 65 percent used of the 5-hour limit, then 7d with one of three green segments and 22 percent used of the weekly limit.</desc>
   <rect width="720" height="56" rx="12" fill="#1a1a1a"/>
   <g font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
     <text x="24" y="33" fill="#8c8c8c" xml:space="preserve">claude-code-mods  Local  main</text>
-    <polygon points="414,32 416,25 425,25 423,32" fill="#e2a336"/>
-    <polygon points="426,32 428,25 437,25 435,32" fill="#e2a336"/>
-    <polygon points="438.5,31.5 440.5,25.5 448.5,25.5 446.5,31.5" fill="none" stroke="#8c8c8c"/>
-    <text x="456" y="33" fill="#8c8c8c">65%</text>
-    <polygon points="500,32 502,25 511,25 509,32" fill="#46a758"/>
-    <polygon points="512.5,31.5 514.5,25.5 522.5,25.5 520.5,31.5" fill="none" stroke="#8c8c8c"/>
-    <polygon points="524.5,31.5 526.5,25.5 534.5,25.5 532.5,31.5" fill="none" stroke="#8c8c8c"/>
-    <text x="542" y="33" fill="#8c8c8c">22%</text>
+    <text x="355" y="33" fill="#8c8c8c">5h</text>
+    <polygon points="380,32 382,25 391,25 389,32" fill="#e2a336"/>
+    <polygon points="392,32 394,25 403,25 401,32" fill="#e2a336"/>
+    <polygon points="404.5,31.5 406.5,25.5 414.5,25.5 412.5,31.5" fill="none" stroke="#8c8c8c"/>
+    <text x="422" y="33" fill="#8c8c8c">65%</text>
+    <text x="466" y="33" fill="#8c8c8c">7d</text>
+    <polygon points="490,32 492,25 501,25 499,32" fill="#46a758"/>
+    <polygon points="502.5,31.5 504.5,25.5 512.5,25.5 510.5,31.5" fill="none" stroke="#8c8c8c"/>
+    <polygon points="514.5,31.5 516.5,25.5 524.5,25.5 522.5,31.5" fill="none" stroke="#8c8c8c"/>
+    <text x="532" y="33" fill="#8c8c8c">22%</text>
     <text x="586" y="33" fill="#e8e8e8">Opus 5.5</text>
     <text x="661" y="33" fill="#8c8c8c">High</text>
   </g>
