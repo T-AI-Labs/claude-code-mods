@@ -1,8 +1,13 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 const NOW = Date.parse('2026-10-12T10:00:00Z')
 const START = { cwd: '/work', surface: 'desktop', isInteractive: true } as const
+const SURFACES = ['terminal', 'desktop'] as const
+const GREEN = 'rgb(70, 167, 88)'
+const YELLOW = 'rgb(226, 163, 54)'
+const RED = 'rgb(229, 72, 77)'
 const WINDOWS = [
   { kind: 'seven_day', percentUsed: 18.4, resetsAt: '2026-10-15T14:00:00Z' },
   { kind: 'five_hour', percentUsed: 42, resetsAt: '2026-10-12T12:13:00Z' },
@@ -16,7 +21,6 @@ const measure = (rateLimits: typeof WINDOWS) => ({
 
 const world = (on: On, stored: Record<string, unknown> = {}) => {
   const clock = mock.clock(on, { now: NOW })
-  const lines: (string | undefined)[] = []
   mock.store(on, stored)
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.usage', () => ({
@@ -24,88 +28,107 @@ const world = (on: On, stored: Record<string, unknown> = {}) => {
   }))
   on('session.measure', ($, e) => ({ changed: e.changed }))
   on('classic.SessionStart', () => ({}))
-  on('ui.status', ($, e) => {
-    lines.push(e.text)
+  on('ui.render', { component: 'SessionMode' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
 
-    return { value: undefined }
+    return <Text>focus</Text>
   })
 
-  return { clock, last: () => lines.at(-1) }
+  return clock
 }
 
-test('shows how much of the 5-hour and weekly limits is used in the status line', async ($, on) => {
-  const { last } = world(on)
-  await $.session.measure(measure(WINDOWS))
+type Node = { type?: string; props?: Record<string, unknown>; children?: unknown[] }
 
-  expect(last()).toBe('🔋 42% (5h) 🔋 18% (7d)')
+const colorsIn = (node: unknown): string[] => {
+  const { props, children = [] } = (node ?? {}) as Node
+  const own = typeof props?.color === 'string' ? [props.color] : []
+
+  return [...own, ...children.flatMap(colorsIn)]
+}
+
+const footer = async ($: Engine, surface: (typeof SURFACES)[number]) => {
+  const ui = await $.ui.mount({ plugin: 'usage', surface, component: 'SessionMode', props: { modes: [] } })
+  const meter = async (kind: string) => {
+    const found = await ui.find({ key: kind })
+
+    return found === undefined ? undefined : { text: found.text, colors: colorsIn(found) }
+  }
+
+  return { ui, meter }
+}
+
+for (const surface of SURFACES) {
+  test(`shows three segments and the percentage used of each limit beside the mode labels (${surface})`, async ($, on) => {
+    world(on)
+    await $.session.measure(measure(WINDOWS))
+    const { ui, meter } = await footer($, surface)
+
+    expect(await meter('five_hour')).toEqual({ text: '▰▰▱42%', colors: [YELLOW] })
+    expect(await meter('seven_day')).toEqual({ text: '▰▱▱18%', colors: [GREEN] })
+    expect(await ui.find({ type: 'Text', text: 'focus' })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test(`keeps only the mode labels while no limit has a reading (${surface})`, async ($, on) => {
+    world(on)
+    await $.session.start(START)
+    const { ui, meter } = await footer($, surface)
+
+    expect(await meter('five_hour')).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: 'focus' })).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('fills all three segments in red and the percentage once a limit is reached', async ($, on) => {
+  world(on)
+  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 100, resetsAt: '2026-10-12T12:13:00Z' }]))
+  const { ui, meter } = await footer($, 'desktop')
+
+  expect(await meter('five_hour')).toEqual({ text: '▰▰▰100%', colors: [RED, RED] })
+  await ui.unmount()
 })
 
-test('clears the status line while no limit has a reading', async ($, on) => {
-  const { last } = world(on)
-  await $.session.start(START)
-
-  expect(last()).toBeUndefined()
-})
-
-test('shows an empty battery when little is left and a full one once the window resets', async ($, on) => {
-  const { clock, last } = world(on)
+test('empties a window once it resets', async ($, on) => {
+  const clock = world(on)
   await $.session.start(START)
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 93, resetsAt: '2026-10-12T12:13:00Z' }]))
+  const { ui, meter } = await footer($, 'desktop')
 
-  expect(last()).toBe('🪫 93% (5h)')
+  expect(await meter('five_hour')).toEqual({ text: '▰▰▰93%', colors: [RED] })
 
   await clock.advance(3 * 60 * 60_000)
 
-  expect(last()).toBe('🔋 0% (5h)')
+  expect(await meter('five_hour')).toEqual({ text: '▱▱▱0%', colors: [] })
+  await ui.unmount()
 })
 
 test('keeps a window a measurement leaves out', async ($, on) => {
-  const { last } = world(on)
+  world(on)
   await $.session.measure(measure(WINDOWS))
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 50, resetsAt: '2026-10-12T12:13:00Z' }]))
+  const { ui, meter } = await footer($, 'desktop')
 
-  expect(last()).toBe('🔋 50% (5h) 🔋 18% (7d)')
+  expect((await meter('five_hour'))?.text).toBe('▰▰▱50%')
+  expect((await meter('seven_day'))?.text).toBe('▰▱▱18%')
+  await ui.unmount()
 })
 
 test('starts with the reading another session stored', async ($, on) => {
-  const { last } = world(on, { reading: { windows: WINDOWS, measuredAt: NOW - 60_000 } })
+  world(on, { reading: { windows: WINDOWS, measuredAt: NOW - 60_000 } })
   await $.session.start(START)
+  const { ui, meter } = await footer($, 'desktop')
 
-  expect(last()).toBe('🔋 42% (5h) 🔋 18% (7d)')
-})
-
-test('shows one battery for the lower limit and both percentages with slash', { options: { style: 'slash' } }, async ($, on) => {
-  const { last } = world(on)
-  await $.session.measure(measure(WINDOWS))
-
-  expect(last()).toBe('🔋 42% / 18%')
-
-  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-12T12:13:00Z' }]))
-
-  expect(last()).toBe('🪫 80% / 18%')
+  expect((await meter('five_hour'))?.text).toBe('▰▰▱42%')
+  await ui.unmount()
 })
 
 test('shows the percentage left with show set to left', { options: { show: 'left' } }, async ($, on) => {
-  const { last } = world(on)
+  world(on)
   await $.session.measure(measure(WINDOWS))
+  const { ui, meter } = await footer($, 'desktop')
 
-  expect(last()).toBe('🔋 58% (5h) 🔋 82% (7d)')
-
-  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-12T12:13:00Z' }]))
-
-  expect(last()).toBe('🪫 20% (5h) 🔋 82% (7d)')
-})
-
-test('shows both percentages left with slash', { options: { style: 'slash', show: 'left' } }, async ($, on) => {
-  const { last } = world(on)
-  await $.session.measure(measure(WINDOWS))
-
-  expect(last()).toBe('🔋 58% / 82%')
-})
-
-test('turns red once a limit is reached', async ($, on) => {
-  const { last } = world(on)
-  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 100, resetsAt: '2026-10-12T12:13:00Z' }]))
-
-  expect(last()).toBe('🔴 100% (5h)')
+  expect((await meter('five_hour'))?.text).toBe('▰▰▱58%')
+  expect((await meter('seven_day'))?.text).toBe('▰▱▱82%')
+  await ui.unmount()
 })

@@ -1,28 +1,18 @@
 {
   "name": "usage",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "T-AI-Labs",
     "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
-  "description": "How much of the 5-hour and weekly usage limits is used, or what is left, in percent beside a battery, in the status line beside the model under the prompt.",
+  "description": "How much of the 5-hour and weekly usage limits is used, as three colored segments and a percentage in the footer beside the model.",
   "types": "./types/index.d.ts",
   "userConfig": {
-    "style": {
-      "type": "string",
-      "title": "Style",
-      "description": "brackets shows a battery and the percentage left for each limit, with 5h or 7d in brackets; slash shows one battery and both percentages, 5h first.",
-      "options": [
-        "brackets",
-        "slash"
-      ],
-      "default": "brackets"
-    },
     "show": {
       "type": "string",
       "title": "Show",
-      "description": "used shows the percentage of each limit that is used; left shows the percentage left. The battery turns empty at 25 % left and red once the limit is reached, either way.",
+      "description": "used shows the percentage of each limit that is used; left shows the percentage left. The segments fill as a limit is used, either way, and the percentage turns red once it is reached.",
       "options": [
         "used",
         "left"
