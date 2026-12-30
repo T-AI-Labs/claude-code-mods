@@ -8,11 +8,11 @@
     <rect x="378.5" y="23.5" width="16" height="10" rx="2" fill="none" stroke="#8c8c8c"/>
     <rect x="380.5" y="25.5" width="9.4" height="6" rx="1" fill="#5fb36b"/>
     <rect x="395" y="26.5" width="2" height="4" rx="1" fill="#8c8c8c"/>
-    <text x="402" y="33" fill="#e8e8e8">78% (5h)</text>
+    <text x="402" y="33" fill="#e8e8e8">22% (5h)</text>
     <rect x="480.5" y="23.5" width="16" height="10" rx="2" fill="none" stroke="#8c8c8c"/>
     <rect x="482.5" y="25.5" width="10.8" height="6" rx="1" fill="#5fb36b"/>
     <rect x="497" y="26.5" width="2" height="4" rx="1" fill="#8c8c8c"/>
-    <text x="504" y="33" fill="#e8e8e8">90% (7d)</text>
+    <text x="504" y="33" fill="#e8e8e8">10% (7d)</text>
     <text x="586" y="33" fill="#e8e8e8">Opus 5.5</text>
     <text x="661" y="33" fill="#8c8c8c">High</text>
   </g>

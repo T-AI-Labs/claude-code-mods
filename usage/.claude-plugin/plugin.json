@@ -6,7 +6,7 @@
     "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
-  "description": "What is left of the 5-hour and weekly usage limits, or how much is used, as two batteries in percent, in the status line beside the model under the prompt.",
+  "description": "How much of the 5-hour and weekly usage limits is used, or what is left, in percent beside a battery, in the status line beside the model under the prompt.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "style": {
@@ -22,12 +22,12 @@
     "show": {
       "type": "string",
       "title": "Show",
-      "description": "left shows the percentage of each limit that is left; used shows the percentage used. The battery turns empty at 25 % left and red once the limit is reached, either way.",
+      "description": "used shows the percentage of each limit that is used; left shows the percentage left. The battery turns empty at 25 % left and red once the limit is reached, either way.",
       "options": [
-        "left",
-        "used"
+        "used",
+        "left"
       ],
-      "default": "left"
+      "default": "used"
     }
   }
 }

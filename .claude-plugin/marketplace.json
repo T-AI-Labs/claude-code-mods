@@ -31,7 +31,7 @@
     {
       "name": "usage",
       "source": "./usage",
-      "description": "What is left of the 5-hour and weekly usage limits, or how much is used, as two batteries in percent, in the status line beside the model under the prompt."
+      "description": "How much of the 5-hour and weekly usage limits is used, or what is left, in percent beside a battery, in the status line beside the model under the prompt."
     },
     {
       "name": "command-center",

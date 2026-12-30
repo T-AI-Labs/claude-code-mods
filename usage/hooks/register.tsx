@@ -77,7 +77,7 @@ const refresh = async ($: EngineInterface, view: View, windows?: readonly UsageW
 export const register: Register = (on, options) => {
   const view: View = {
     style: options.style === 'slash' ? 'slash' : 'brackets',
-    show: options.show === 'used' ? 'used' : 'left',
+    show: options.show === 'left' ? 'left' : 'used',
   }
 
   on('session.start', async ($, e, next) => {
