@@ -1,12 +1,12 @@
 {
   "name": "usage",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "author": {
     "name": "T-AI-Labs",
     "email": "CleanMyPost@gmx.de"
   },
   "license": "MIT",
-  "description": "How much of the 5-hour and weekly usage limits is used, as 5h and 7d, three colored segments and a percentage each, in the footer beside the model.",
+  "description": "How much of the 5-hour and weekly usage limits is used, as three colored segments and a percentage in the footer beside the model.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "show": {
