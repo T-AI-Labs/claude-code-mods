@@ -51,13 +51,10 @@ const footer = async ($: Engine, surface: (typeof SURFACES)[number]) => {
   const meter = async (kind: string) => {
     const found = await ui.find({ key: kind })
 
-    // The hover card comes first in the meter and holds no color.
-    return found === undefined ? undefined : { text: found.text.replace(/^[^▰▱]*/, ''), colors: colorsIn(found) }
+    return found === undefined ? undefined : { text: found.text, colors: colorsIn(found) }
   }
 
-  const card = async (name: string) => (await ui.find({ type: 'Text', text: new RegExp(`^${name}`) }))?.text
-
-  return { ui, meter, card }
+  return { ui, meter }
 }
 
 for (const surface of SURFACES) {
@@ -89,16 +86,6 @@ test('fills all three segments in red and the percentage once a limit is reached
   const { ui, meter } = await footer($, 'desktop')
 
   expect(await meter('five_hour')).toEqual({ text: '▰▰▰100%', colors: [RED, RED] })
-  await ui.unmount()
-})
-
-test('names each limit, its use and when it resets in a card shown on hover', async ($, on) => {
-  world(on)
-  await $.session.measure(measure(WINDOWS))
-  const { ui, card } = await footer($, 'desktop')
-
-  expect(await card('5-hour limit')).toBe('5-hour limit: 42% used, resets in 2h 13m')
-  expect(await card('Weekly limit')).toBe('Weekly limit: 18% used, resets in 3d 4h')
   await ui.unmount()
 })
 
