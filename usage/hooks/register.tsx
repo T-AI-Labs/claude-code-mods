@@ -3,11 +3,12 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Reading, UsageWindow } from '../types'
 
-const LABELS: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
-const KINDS = Object.keys(LABELS)
+const NAMES: Record<string, string> = { five_hour: '5-hour limit', seven_day: 'Weekly limit' }
+const KINDS = Object.keys(NAMES)
 const MINUTE = 60_000
 const STORE_KEY = 'reading'
 const SEGMENTS = 3
+const PUSH = '\u2800'.repeat(16)
 const COLORS = ['rgb(70, 167, 88)', 'rgb(226, 163, 54)', 'rgb(229, 72, 77)']
 
 const reading = atom({ plugin: 'usage', key: 'reading' } as const, {
@@ -23,6 +24,19 @@ const usedOf = (one: UsageWindow, at: number) => {
 }
 
 type Show = 'left' | 'used'
+
+const untilOf = (resetsAt: string | undefined, at: number) => {
+  const minutes = resetsAt === undefined ? 0 : Math.ceil((Date.parse(resetsAt) - at) / MINUTE)
+
+  if (minutes <= 0) {
+    return undefined
+  }
+
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+
+  return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`
+}
 
 // Every session writes the same store, so the newest measurement of any of them wins.
 const refresh = async ($: EngineInterface, windows?: readonly UsageWindow[]) => {
@@ -88,7 +102,7 @@ export const register: Register = (on, options) => {
     const meters = KINDS.flatMap(kind => {
       const one = windows.find(held => held.kind === kind)
 
-      return one === undefined ? [] : [{ kind, used: usedOf(one, at) }]
+      return one === undefined ? [] : [{ kind, used: usedOf(one, at), until: untilOf(one.resetsAt, at) }]
     })
 
     if (meters.length === 0) {
@@ -96,6 +110,9 @@ export const register: Register = (on, options) => {
     }
 
     const { Box, Text } = $.ui.resolve(e)
+    const about = meters
+      .map(({ kind, used, until }) => `${NAMES[kind]}: ${used}% used${until === undefined ? '' : `, resets in ${until}`}`)
+      .join(' · ')
 
     return (
       <Box gap={2} alignItems="center">
@@ -104,7 +121,6 @@ export const register: Register = (on, options) => {
 
           return (
             <Box key={kind} gap={1} alignItems="center">
-              <Text dimColor>{LABELS[kind]}</Text>
               <Text>
                 <Text color={COLORS[filled - 1]}>{'▰'.repeat(filled)}</Text>
                 <Text dimColor>{'▱'.repeat(SEGMENTS - filled)}</Text>
@@ -118,6 +134,13 @@ export const register: Register = (on, options) => {
           )
         })}
         {engine}
+        {e.surface === 'desktop' && (
+          // The desktop footer cuts what overflows its width and shows the whole text on hover; blank braille cells are not whitespace, so nothing trims them.
+          <Text dimColor>
+            {PUSH}
+            {about}
+          </Text>
+        )}
       </Box>
     )
   })
