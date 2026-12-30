@@ -241,7 +241,7 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 <p align="center"><img src=".docs/usage.svg" alt="The usage status line beside the model: a battery for the 5-hour and one for the weekly limit" width="720"></p>
 
-What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋 78% (5h) 🔋 90% (7d)`. A battery turns to 🪫 at 25 % left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
+What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋 78% (5h) 🔋 90% (7d)`. A battery turns to 🪫 at 25 % left and to 🔴 once the limit is reached. The `show` option puts how much is used in place of what is left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
 
 ### Usage
 
@@ -253,10 +253,11 @@ Sessions running side by side share their readings through a file on your machin
 
 | Option | Values | Default | Effect |
 | --- | --- | --- | --- |
+| `show` | `left`, `used` | `left` | `left` shows how much of each limit is left; `used` shows how much is used: `🔋 22% (5h) 🔋 10% (7d)`. The battery turns to 🪫 at 25 % left either way. |
 | `style` | `brackets`, `slash` | `brackets` | `brackets` shows a battery for each limit, with `5h` or `7d` in brackets; `slash` shows one battery for the lower of the two and both percentages, the 5-hour limit first: `🔋 78% / 90%`. |
 
 ```
-'{"style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
+'{"show":"used","style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
 ```
 
 ## cache-meter&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcache-meter%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="cache-meter version"></a>

@@ -84,3 +84,28 @@ test('shows one battery for the lower limit and both percentages with slash', { 
 
   expect(last()).toBe('🪫 20% / 82%')
 })
+
+test('shows the percentage used with show set to used', { options: { show: 'used' } }, async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure(WINDOWS))
+
+  expect(last()).toBe('🔋 42% (5h) 🔋 18% (7d)')
+
+  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-12T12:13:00Z' }]))
+
+  expect(last()).toBe('🪫 80% (5h) 🔋 18% (7d)')
+})
+
+test('shows both percentages used with slash', { options: { style: 'slash', show: 'used' } }, async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure(WINDOWS))
+
+  expect(last()).toBe('🔋 42% / 18%')
+})
+
+test('turns red once a limit is reached', async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 100, resetsAt: '2026-10-12T12:13:00Z' }]))
+
+  expect(last()).toBe('🔴 0% (5h)')
+})
