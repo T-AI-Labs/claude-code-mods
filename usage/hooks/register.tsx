@@ -3,7 +3,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Reading, UsageWindow } from '../types'
 
-const KINDS = ['five_hour', 'seven_day']
+const NAMES: Record<string, string> = { five_hour: '5-hour limit', seven_day: 'Weekly limit' }
+const KINDS = Object.keys(NAMES)
 const MINUTE = 60_000
 const STORE_KEY = 'reading'
 const SEGMENTS = 3
@@ -22,6 +23,19 @@ const usedOf = (one: UsageWindow, at: number) => {
 }
 
 type Show = 'left' | 'used'
+
+const untilOf = (resetsAt: string | undefined, at: number) => {
+  const minutes = resetsAt === undefined ? 0 : Math.ceil((Date.parse(resetsAt) - at) / MINUTE)
+
+  if (minutes <= 0) {
+    return undefined
+  }
+
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+
+  return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`
+}
 
 // Every session writes the same store, so the newest measurement of any of them wins.
 const refresh = async ($: EngineInterface, windows?: readonly UsageWindow[]) => {
@@ -87,7 +101,7 @@ export const register: Register = (on, options) => {
     const meters = KINDS.flatMap(kind => {
       const one = windows.find(held => held.kind === kind)
 
-      return one === undefined ? [] : [{ kind, used: usedOf(one, at) }]
+      return one === undefined ? [] : [{ kind, used: usedOf(one, at), until: untilOf(one.resetsAt, at) }]
     })
 
     if (meters.length === 0) {
@@ -98,11 +112,16 @@ export const register: Register = (on, options) => {
 
     return (
       <Box gap={2} alignItems="center">
-        {meters.map(({ kind, used }) => {
+        {meters.map(({ kind, used, until }) => {
           const filled = Math.min(SEGMENTS, Math.ceil((used * SEGMENTS) / 100))
 
           return (
             <Box key={kind} gap={1} alignItems="center">
+              <Box position="absolute" bottom={1} display="none" hover={{ display: 'flex' }}>
+                <Text>
+                  {NAMES[kind]}: {used}% used{until === undefined ? '' : `, resets in ${until}`}
+                </Text>
+              </Box>
               <Text>
                 <Text color={COLORS[filled - 1]}>{'▰'.repeat(filled)}</Text>
                 <Text dimColor>{'▱'.repeat(SEGMENTS - filled)}</Text>
