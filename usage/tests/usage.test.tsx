@@ -54,7 +54,8 @@ const footer = async ($: Engine, surface: (typeof SURFACES)[number]) => {
     return found === undefined ? undefined : { text: found.text, colors: colorsIn(found) }
   }
 
-  const about = async () => (await ui.find({ type: 'Text', text: /limit:/ }))?.text.replace(/^\u2800+/, '')
+  const about = async () =>
+    (await ui.find({ type: 'Text', text: /resets in/ }))?.text.split(/[\s\u200b\u2800]*\u2800[\s\u2800]*/).filter(Boolean)
 
   return { ui, meter, about }
 }
@@ -91,12 +92,12 @@ test('fills all three segments in red and the percentage once a limit is reached
   await ui.unmount()
 })
 
-test('puts each limit and its reset past the edge of the desktop footer, where its hover shows them', async ($, on) => {
+test('puts each limit and its reset past the edge of the desktop footer, a line each in its hover', async ($, on) => {
   world(on)
   await $.session.measure(measure(WINDOWS))
   const desktop = await footer($, 'desktop')
 
-  expect(await desktop.about()).toBe('5-hour limit: 42% used, resets in 2h 13m · Weekly limit: 18% used, resets in 3d 4h')
+  expect(await desktop.about()).toEqual(['5-hour: 42%, resets in 2h 13m', 'Weekly: 18%, resets in 3d 4h'])
   await desktop.ui.unmount()
 
   const terminal = await footer($, 'terminal')

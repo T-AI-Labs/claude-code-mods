@@ -3,12 +3,13 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Reading, UsageWindow } from '../types'
 
-const NAMES: Record<string, string> = { five_hour: '5-hour limit', seven_day: 'Weekly limit' }
+const NAMES: Record<string, string> = { five_hour: '5-hour', seven_day: 'Weekly' }
 const KINDS = Object.keys(NAMES)
 const MINUTE = 60_000
 const STORE_KEY = 'reading'
 const SEGMENTS = 3
-const PUSH = '\u2800'.repeat(16)
+// Blank braille cells are not whitespace, so nothing trims them; a run this wide takes a line of the hover to itself.
+const LINE = '\u2800'.repeat(24)
 const COLORS = ['rgb(70, 167, 88)', 'rgb(226, 163, 54)', 'rgb(229, 72, 77)']
 
 const reading = atom({ plugin: 'usage', key: 'reading' } as const, {
@@ -111,8 +112,8 @@ export const register: Register = (on, options) => {
 
     const { Box, Text } = $.ui.resolve(e)
     const about = meters
-      .map(({ kind, used, until }) => `${NAMES[kind]}: ${used}% used${until === undefined ? '' : `, resets in ${until}`}`)
-      .join(' · ')
+      .map(({ kind, used, until }) => `${LINE} ${NAMES[kind]}: ${used}%${until === undefined ? '' : `, resets in ${until}`}`)
+      .join(' ')
 
     return (
       <Box gap={2} alignItems="center">
@@ -135,9 +136,9 @@ export const register: Register = (on, options) => {
         })}
         {engine}
         {e.surface === 'desktop' && (
-          // The desktop footer cuts what overflows its width and shows the whole text on hover; blank braille cells are not whitespace, so nothing trims them.
+          // The desktop footer cuts what overflows its width and shows the whole text on hover; the zero-width space lets it break before the first run.
           <Text dimColor>
-            {PUSH}
+            {'\u200b'}
             {about}
           </Text>
         )}
