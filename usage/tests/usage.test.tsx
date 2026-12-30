@@ -51,23 +51,20 @@ const footer = async ($: Engine, surface: (typeof SURFACES)[number]) => {
   const meter = async (kind: string) => {
     const found = await ui.find({ key: kind })
 
-    // The hover card comes first in the meter and holds no color.
-    return found === undefined ? undefined : { text: found.text.replace(/^[^▰▱]*/, ''), colors: colorsIn(found) }
+    return found === undefined ? undefined : { text: found.text, colors: colorsIn(found) }
   }
 
-  const card = async (name: string) => (await ui.find({ type: 'Text', text: new RegExp(`^${name}`) }))?.text
-
-  return { ui, meter, card }
+  return { ui, meter }
 }
 
 for (const surface of SURFACES) {
-  test(`shows three segments and the percentage used of each limit beside the mode labels (${surface})`, async ($, on) => {
+  test(`shows a label, three segments and the percentage used of each limit beside the mode labels (${surface})`, async ($, on) => {
     world(on)
     await $.session.measure(measure(WINDOWS))
     const { ui, meter } = await footer($, surface)
 
-    expect(await meter('five_hour')).toEqual({ text: '▰▰▱42%', colors: [YELLOW] })
-    expect(await meter('seven_day')).toEqual({ text: '▰▱▱18%', colors: [GREEN] })
+    expect(await meter('five_hour')).toEqual({ text: '5h▰▰▱42%', colors: [YELLOW] })
+    expect(await meter('seven_day')).toEqual({ text: '7d▰▱▱18%', colors: [GREEN] })
     expect(await ui.find({ type: 'Text', text: 'focus' })).toBeDefined()
     await ui.unmount()
   })
@@ -88,17 +85,7 @@ test('fills all three segments in red and the percentage once a limit is reached
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 100, resetsAt: '2026-10-12T12:13:00Z' }]))
   const { ui, meter } = await footer($, 'desktop')
 
-  expect(await meter('five_hour')).toEqual({ text: '▰▰▰100%', colors: [RED, RED] })
-  await ui.unmount()
-})
-
-test('names each limit, its use and when it resets in a card shown on hover', async ($, on) => {
-  world(on)
-  await $.session.measure(measure(WINDOWS))
-  const { ui, card } = await footer($, 'desktop')
-
-  expect(await card('5-hour limit')).toBe('5-hour limit: 42% used, resets in 2h 13m')
-  expect(await card('Weekly limit')).toBe('Weekly limit: 18% used, resets in 3d 4h')
+  expect(await meter('five_hour')).toEqual({ text: '5h▰▰▰100%', colors: [RED, RED] })
   await ui.unmount()
 })
 
@@ -108,11 +95,11 @@ test('empties a window once it resets', async ($, on) => {
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 93, resetsAt: '2026-10-12T12:13:00Z' }]))
   const { ui, meter } = await footer($, 'desktop')
 
-  expect(await meter('five_hour')).toEqual({ text: '▰▰▰93%', colors: [RED] })
+  expect(await meter('five_hour')).toEqual({ text: '5h▰▰▰93%', colors: [RED] })
 
   await clock.advance(3 * 60 * 60_000)
 
-  expect(await meter('five_hour')).toEqual({ text: '▱▱▱0%', colors: [] })
+  expect(await meter('five_hour')).toEqual({ text: '5h▱▱▱0%', colors: [] })
   await ui.unmount()
 })
 
@@ -122,8 +109,8 @@ test('keeps a window a measurement leaves out', async ($, on) => {
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 50, resetsAt: '2026-10-12T12:13:00Z' }]))
   const { ui, meter } = await footer($, 'desktop')
 
-  expect((await meter('five_hour'))?.text).toBe('▰▰▱50%')
-  expect((await meter('seven_day'))?.text).toBe('▰▱▱18%')
+  expect((await meter('five_hour'))?.text).toBe('5h▰▰▱50%')
+  expect((await meter('seven_day'))?.text).toBe('7d▰▱▱18%')
   await ui.unmount()
 })
 
@@ -132,7 +119,7 @@ test('starts with the reading another session stored', async ($, on) => {
   await $.session.start(START)
   const { ui, meter } = await footer($, 'desktop')
 
-  expect((await meter('five_hour'))?.text).toBe('▰▰▱42%')
+  expect((await meter('five_hour'))?.text).toBe('5h▰▰▱42%')
   await ui.unmount()
 })
 
@@ -141,7 +128,7 @@ test('shows the percentage left with show set to left', { options: { show: 'left
   await $.session.measure(measure(WINDOWS))
   const { ui, meter } = await footer($, 'desktop')
 
-  expect((await meter('five_hour'))?.text).toBe('▰▰▱58%')
-  expect((await meter('seven_day'))?.text).toBe('▰▱▱82%')
+  expect((await meter('five_hour'))?.text).toBe('5h▰▰▱58%')
+  expect((await meter('seven_day'))?.text).toBe('7d▰▱▱82%')
   await ui.unmount()
 })

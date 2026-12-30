@@ -31,7 +31,7 @@
     {
       "name": "usage",
       "source": "./usage",
-      "description": "How much of the 5-hour and weekly usage limits is used, as three colored segments and a percentage in the footer beside the model."
+      "description": "How much of the 5-hour and weekly usage limits is used, as 5h and 7d, three colored segments and a percentage each, in the footer beside the model."
     },
     {
       "name": "command-center",

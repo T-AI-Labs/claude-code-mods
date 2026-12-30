@@ -239,9 +239,9 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 ## usage&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fusage%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="usage version"></a>
 
-<p align="center"><img src=".docs/usage.svg" alt="The usage meters beside the model: three segments and a percentage for the 5-hour limit, then the same for the weekly limit" width="720"></p>
+<p align="center"><img src=".docs/usage.svg" alt="The usage meters beside the model: 5h, three segments and a percentage for the 5-hour limit, then 7d and the same for the weekly limit" width="720"></p>
 
-How much of the 5-hour and weekly limits is used, in the footer under the prompt instead of a row above it: `▰▰▱ 65%  ▰▱▱ 22%`, the 5-hour limit first. Each of the three segments stands for a third of a limit and fills once that third is begun; one filled segment is green, two are yellow and three are red, and the percentage turns red once the limit is reached. Hovering a meter shows a card that names its limit and when it resets, such as `5-hour limit: 65% used, resets in 2h 13m`. The `show` option puts what is left in place of what is used. The meters sit with the footer's mode labels, beside the model in the desktop app and at the right of the footer in the terminal; other surfaces, such as VS Code, do not draw them.
+How much of the 5-hour and weekly limits is used, in the footer under the prompt instead of a row above it: `5h ▰▰▱ 65%  7d ▰▱▱ 22%`, a dim `5h` before the 5-hour limit and `7d` before the weekly one. Each of the three segments stands for a third of a limit and fills once that third is begun; one filled segment is green, two are yellow and three are red, and the percentage turns red once the limit is reached. The `show` option puts what is left in place of what is used. The meters sit with the footer's mode labels, beside the model in the desktop app and at the right of the footer in the terminal; other surfaces, such as VS Code, do not draw them.
 
 ### Usage
 
@@ -253,7 +253,7 @@ Sessions running side by side share their readings through a file on your machin
 
 | Option | Values | Default | Effect |
 | --- | --- | --- | --- |
-| `show` | `used`, `left` | `used` | `used` shows how much of each limit is used; `left` shows how much is left: `▰▰▱ 35%  ▰▱▱ 78%`. The segments fill as a limit is used either way. |
+| `show` | `used`, `left` | `used` | `used` shows how much of each limit is used; `left` shows how much is left: `5h ▰▰▱ 35%  7d ▰▱▱ 78%`. The segments fill as a limit is used either way. |
 
 ```
 '{"show":"left"}' | claude plugin configure usage@T-AI-Labs --values-stdin
