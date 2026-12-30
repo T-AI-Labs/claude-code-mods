@@ -33,11 +33,11 @@ const world = (on: On, stored: Record<string, unknown> = {}) => {
   return { clock, last: () => lines.at(-1) }
 }
 
-test('shows what is left of the 5-hour and weekly limits in the status line', async ($, on) => {
+test('shows how much of the 5-hour and weekly limits is used in the status line', async ($, on) => {
   const { last } = world(on)
   await $.session.measure(measure(WINDOWS))
 
-  expect(last()).toBe('🔋 58% (5h) 🔋 82% (7d)')
+  expect(last()).toBe('🔋 42% (5h) 🔋 18% (7d)')
 })
 
 test('clears the status line while no limit has a reading', async ($, on) => {
@@ -52,11 +52,11 @@ test('shows an empty battery when little is left and a full one once the window 
   await $.session.start(START)
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 93, resetsAt: '2026-10-12T12:13:00Z' }]))
 
-  expect(last()).toBe('🪫 7% (5h)')
+  expect(last()).toBe('🪫 93% (5h)')
 
   await clock.advance(3 * 60 * 60_000)
 
-  expect(last()).toBe('🔋 100% (5h)')
+  expect(last()).toBe('🔋 0% (5h)')
 })
 
 test('keeps a window a measurement leaves out', async ($, on) => {
@@ -64,23 +64,48 @@ test('keeps a window a measurement leaves out', async ($, on) => {
   await $.session.measure(measure(WINDOWS))
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 50, resetsAt: '2026-10-12T12:13:00Z' }]))
 
-  expect(last()).toBe('🔋 50% (5h) 🔋 82% (7d)')
+  expect(last()).toBe('🔋 50% (5h) 🔋 18% (7d)')
 })
 
 test('starts with the reading another session stored', async ($, on) => {
   const { last } = world(on, { reading: { windows: WINDOWS, measuredAt: NOW - 60_000 } })
   await $.session.start(START)
 
-  expect(last()).toBe('🔋 58% (5h) 🔋 82% (7d)')
+  expect(last()).toBe('🔋 42% (5h) 🔋 18% (7d)')
 })
 
 test('shows one battery for the lower limit and both percentages with slash', { options: { style: 'slash' } }, async ($, on) => {
   const { last } = world(on)
   await $.session.measure(measure(WINDOWS))
 
-  expect(last()).toBe('🔋 58% / 82%')
+  expect(last()).toBe('🔋 42% / 18%')
 
   await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-12T12:13:00Z' }]))
 
-  expect(last()).toBe('🪫 20% / 82%')
+  expect(last()).toBe('🪫 80% / 18%')
+})
+
+test('shows the percentage left with show set to left', { options: { show: 'left' } }, async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure(WINDOWS))
+
+  expect(last()).toBe('🔋 58% (5h) 🔋 82% (7d)')
+
+  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 80, resetsAt: '2026-10-12T12:13:00Z' }]))
+
+  expect(last()).toBe('🪫 20% (5h) 🔋 82% (7d)')
+})
+
+test('shows both percentages left with slash', { options: { style: 'slash', show: 'left' } }, async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure(WINDOWS))
+
+  expect(last()).toBe('🔋 58% / 82%')
+})
+
+test('turns red once a limit is reached', async ($, on) => {
+  const { last } = world(on)
+  await $.session.measure(measure([{ kind: 'five_hour', percentUsed: 100, resetsAt: '2026-10-12T12:13:00Z' }]))
+
+  expect(last()).toBe('🔴 100% (5h)')
 })

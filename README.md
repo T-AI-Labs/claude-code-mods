@@ -128,7 +128,7 @@ claude plugin update usage-limits@T-AI-Labs
 </td><td><img src=".docs/usage-limits-terminal.svg" alt="The usage-limits row in the terminal" width="320"></td></tr>
 <tr><td><a href="#usage">usage</a></td><td>
 
-What is left of the usage limits, as batteries beside the model.
+How much of the usage limits is used, beside the model.
 
 ```
 claude plugin install usage@T-AI-Labs
@@ -241,7 +241,7 @@ Set them as for [context-usage](#options). Give the row mods the same `display` 
 
 <p align="center"><img src=".docs/usage.svg" alt="The usage status line beside the model: a battery for the 5-hour and one for the weekly limit" width="720"></p>
 
-What is left of the 5-hour and weekly limits, in the status line under the prompt instead of a row above it: `🔋 78% (5h) 🔋 90% (7d)`. A battery turns to 🪫 at 25 % left. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
+How much of the 5-hour and weekly limits is used, in the status line under the prompt instead of a row above it: `🔋 22% (5h) 🔋 10% (7d)`. The battery turns to 🪫 at 75 % used and to 🔴 once the limit is reached. The `show` option puts what is left in place of what is used. In the desktop app the line sits beside the model, after the mod's name, which Claude Code shows before every mod's status line.
 
 ### Usage
 
@@ -253,10 +253,11 @@ Sessions running side by side share their readings through a file on your machin
 
 | Option | Values | Default | Effect |
 | --- | --- | --- | --- |
+| `show` | `used`, `left` | `used` | `used` shows how much of each limit is used; `left` shows how much is left: `🔋 78% (5h) 🔋 90% (7d)`. The battery turns to 🪫 at 25 % left and to 🔴 at the limit either way. |
 | `style` | `brackets`, `slash` | `brackets` | `brackets` shows a battery for each limit, with `5h` or `7d` in brackets; `slash` shows one battery for the lower of the two and both percentages, the 5-hour limit first: `🔋 78% / 90%`. |
 
 ```
-'{"style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
+'{"show":"left","style":"slash"}' | claude plugin configure usage@T-AI-Labs --values-stdin
 ```
 
 ## cache-meter&nbsp;<a href="https://github.com/T-AI-Labs/claude-code-mods/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FT-AI-Labs%2Fclaude-code-mods%2Fmain%2Fcache-meter%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=&style=flat-square" alt="cache-meter version"></a>
